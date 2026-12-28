@@ -35,7 +35,10 @@ const Web = (() => {
     async get() {
       const [p, v, a] = await Promise.all(['progress.json', 'videos.json', 'answers.json'].map(read)), all = p.data || {};
       for (const id in v.data || {}) all[id] = { ...v.data[id], ...all[id] };
-      for (const id in a.data || {}) if (all[id] && !all[id].a && !all[id].del) all[id] = { ...all[id], ...a.data[id] };
+      for (const id in a.data || {}) {                       // 解答併進問題；複習進度以網頁寫的為準
+        const o = all[id] || {}, x = a.data[id];
+        if (!o.a && !o.del && (o.q || x.q)) all[id] = { ...o, ...x, ...(o.box == null ? {} : { box: o.box, due: o.due }), up: Math.max(o.up || 0, x.up || 0) };
+      }
       return { metadata: { fromCache: false }, docs: Object.keys(all).map(id => ({ id, data: () => structuredClone(all[id]) })) };
     },
     doc: id => ({ update: p => update(id, p), set: p => update(id, p), get: async () => snap((await read('progress.json')).data?.[id]) })
