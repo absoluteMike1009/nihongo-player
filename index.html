@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>日文影片播放頁</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" hidden>
+  <div id="left">
+    <div id="frame"><div id="yt"></div></div>
+    <div id="bar">
+      <button id="prev">上一句</button><button id="again">重聽這句</button><button id="next">下一句</button>
+      <button id="loop" aria-pressed="false">循環這句</button><button id="rate">速度 1×</button>
+      <button id="kana" aria-pressed="true">假名</button><button id="zh" aria-pressed="true">中文</button>
+    </div>
+    <p id="err" role="alert" hidden></p>
+    <header><h1 id="title"></h1><p id="info"></p></header>
+  </div>
+  <ol id="lines"></ol>
+</div>
+<section id="empty" hidden>
+  <h1>請從學習器開啟</h1>
+  <p>這個頁面本身不存逐字稿。請回到「N3每日日文學習器」的影片頁，按「邊播邊看逐字稿」。</p>
+  <p id="bad" role="alert"></p>
+  <label for="paste">如果按了還是看到這個畫面，請在學習器按「複製播放連結」，貼在這裡：</label>
+  <textarea id="paste" rows="3"></textarea>
+  <button id="go">開始</button>
+</section>
+<div id="sheet" role="dialog" aria-label="單字解釋" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
