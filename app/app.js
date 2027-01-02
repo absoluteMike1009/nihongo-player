@@ -90,7 +90,7 @@ function quiz(host, qs, onDone) {
     $$('button', box).forEach(x => { x.disabled = true; if (x.dataset.k === '0') x.classList.add('right'); });
     if (ok) good++; else b.classList.add('wrong');
     const gap = $('.gap', box); if (gap) gap.innerHTML = q.o[0];
-    if (q.why || !ok) box.insertAdjacentHTML('beforeend', `<p class="why" role="status">${ok ? '正確。' : '答錯了。'}${q.why || ''}</p>`);
+    if (q.why || !ok) box.insertAdjacentHTML('beforeend', `<p class="why" role="status">${mon(ok ? 'speak' : 'listen', ok ? 'hop' : 'nap')}<span>${ok ? '正確。' : '答錯了。'}${q.why || ''}</span></p>`);
     Store.tick(); if (!--left) onDone(Math.round(100 * good / qs.length), good);
   };
 }
@@ -126,11 +126,11 @@ function textbooks(u) {
 const lesson = b => `第 ${b.n.join('、')} 課`;
 const books = u => `<span class="bks">${textbooks(u).map(b => `<span class="tb ${b.t}">${b.name}<b>${lesson(b)}</b></span>`).join('')}</span>`;
 const bookBox = u => `<div class="bkbox"><h3>對應課本</h3>${books(u)}<p style="margin-top:8px"><a href="#notes" data-ask="${u.id}">記下這一課的問題</a></p></div>`;
-const stepLine = (id, cur) => `<ol class="steps">${STEPS.map(([k, n, j]) => { const s = Store.steps(id)[k]; return `<li><a href="#${id}-${k}" class="${s ? 'done' : ''}" ${k === cur ? 'aria-current="step"' : ''} aria-label="${n}${s ? '，已完成' : ''}"><i lang="ja">${j}</i>${n}</a></li>`; }).join('')}</ol>`;
+const stepLine = (id, cur) => `<ol class="steps">${STEPS.map(([k, n]) => { const s = Store.steps(id)[k]; return `<li><a href="#${id}-${k}" class="${s ? 'done' : ''}" ${k === cur ? 'aria-current="step"' : ''} aria-label="${n}${s ? '，已完成' : ''}">${mon(k)}${n}</a></li>`; }).join('')}</ol>`;
 
 function sign(u, ruby) {
   const i = INDEX.findIndex(x => x.id === u.id), p = INDEX[i - 1], n = INDEX[i + 1];
-  return `<div class="sign"><div class="name"><span class="badge">${u.lv}</span><div lang="ja">${ruby || esc(u.ja)}</div><p>${esc(u.zh)}</p></div>
+  return `${mon.sky()}<div class="peek">${mon.crew()}</div><div class="sign"><div class="name"><span class="badge">${u.lv}</span><div lang="ja">${ruby || esc(u.ja)}</div><p>${esc(u.zh)}</p></div>
   <div class="band"><i></i></div><div class="nb">${p ? `<a href="#${p.id}">← <span lang="ja">${esc(p.ja)}</span></a>` : ''}${n ? `<a href="#${n.id}"><span lang="ja">${esc(n.ja)}</span> →</a>` : ''}</div></div><div class="poles"><i></i><i></i></div>`;
 }
 
@@ -165,7 +165,7 @@ function course() {
     const hit = u => u.v.filter(v => v.join(' ').toLowerCase().includes(f)).map(v => `${v[0]}（${v[1]}）${v[2]}`).concat(u.g.filter(g => g.includes(f)));
     const sq = t => t.normalize('NFKC').replace(/[\s第課]/g, '').toLowerCase(), byBook = u => sq(f) && textbooks(u).some(b => b.n.some(n => { const q = sq(f); return q === String(n) || (/\d$/.test(q) ? sq(b.name + n).endsWith(q) && !/\d/.test(sq(b.name + n).slice(0, -q.length).slice(-1)) : false) || (!/^\d+$/.test(q) && sq(b.name).endsWith(q)) || (!/[i\d]$/.test(q) && sq(b.name).includes(q)); }));
     if (f) L = L.filter(u => byBook(u) || hit(u).length || (u.ja + u.zh).includes(f));
-    $('#tr').innerHTML = L.length ? `<ul class="track">${L.map((u, i) => { const g = groupOf(u), h = !i || g !== groupOf(L[i - 1]) ? `<li class="grp"><h3>${g}</h3></li>` : ''; const n = nDone(u.id); return h + `<li class="${n === 6 ? 'full' : ''}"><a href="#${u.id}"><span lang="ja">${esc(u.ja)}</span><span class="n">${n}/6</span><span class="bk">${books(u)}</span><span class="bk" lang="ja">${esc(f && hit(u).length ? hit(u).slice(0, 4).join('、') : u.g.join('　'))}</span></a></li>`; }).join('')}</ul>` : '<p>沒有找到，試試別的關鍵字。</p>';
+    $('#tr').innerHTML = L.length ? `<ul class="track">${L.map((u, i) => { const g = groupOf(u), h = !i || g !== groupOf(L[i - 1]) ? `<li class="grp"><h3>${g}</h3></li>` : ''; const n = nDone(u.id); return h + `<li class="${n === 6 ? 'full' : n ? 'go' : ''}">${mon(mon.names[INDEX.indexOf(u) % 6])}<a href="#${u.id}"><span lang="ja">${esc(u.ja)}</span><span class="n">${n}/6</span><span class="bk">${books(u)}</span><span class="bk" lang="ja">${esc(f && hit(u).length ? hit(u).slice(0, 4).join('、') : u.g.join('　'))}</span></a></li>`; }).join('')}</ul>` : '<p>沒有找到，試試別的關鍵字。</p>';
   };
   view.onclick = e => { const b = e.target.closest('[data-b]'); if (b) { bk = b.dataset.b; draw(); } };
   $('#find').oninput = e => { find = e.target.value; draw(); };
@@ -175,10 +175,10 @@ function course() {
 /* ---------- 複習 ---------- */
 function review() {
   const L = shuffle(Store.due()).slice(0, 30);
-  if (!L.length) { view.innerHTML = `<section class="stack"><h2>今天沒有要複習的單字</h2><p><a href="#${next().id}"><button class="go" tabindex="-1">去下一站</button></a></p></section>`; return; }
+  if (!L.length) { view.innerHTML = `<section class="stack">${mon.crew(["listen", "write"], "nap")}<h2>今天沒有要複習的單字</h2><p><a href="#${next().id}"><button class="go" tabindex="-1">去下一站</button></a></p></section>`; return; }
   let i = 0, again = 0;
   const show = async () => {
-    if (i >= L.length) { const more = Store.due().length; badge(); view.innerHTML = `<section class="stack"><h2>複習完成</h2><p>${L.length} 個單字，${again} 個忘記了。</p><div class="row">${more ? '<button class="go" id="more">再複習一輪</button>' : ''}<a href="#today">回到今日</a></div></section>`; const m = $('#more'); if (m) m.onclick = review; return; }
+    if (i >= L.length) { const more = Store.due().length; badge(); view.innerHTML = `<section class="stack">${mon.crew(["speak", "grammar", "words"], "yay")}<h2>複習完成</h2><p>${L.length} 個單字，${again} 個忘記了。</p><div class="row">${more ? '<button class="go" id="more">再複習一輪</button>' : ''}<a href="#today">回到今日</a></div></section>`; const m = $('#more'); if (m) m.onclick = review; return; }
     const [id, w] = L[i], at = i; let u;
     try { if (id.startsWith('video-')) await Store.ready; u = await load(id); } catch { if (id.startsWith('video-')) { i++; return show(); } view.innerHTML = '<section><p class="err">載入失敗，請檢查網路後重新整理。</p></section>'; return; }
     if (at !== i || !location.hash.startsWith('#review')) return;
@@ -301,12 +301,12 @@ function drawNotes(openId, err) {
   const all = Store.notes(), can = all.filter(n => n.a), due = Store.dueNotes().filter(n => n.a), open = new Set($$('details[open]', box).map(d => d.dataset.id)); if (openId) open.add(openId);
   $('#units').innerHTML = can.length ? `<h2>複習單元</h2><div class="row">${due.length ? `<button class="go" data-p="due">今天該複習的 ${due.length} 個</button>` : ''}<button data-p="all">全部 ${can.length} 個</button></div><ul class="list">${groupNotes(can).map(([p, L]) => `<li><div><b>${esc(p)}</b><br><span class="dim">${L.length} 個問題　${L.reduce((s, n) => s + n.z.length, 0)} 題練習</span></div><button data-p="${esc(p)}">開始複習</button></li>`).join('')}</ul>` : '';
   const f = noteFind.trim().normalize('NFKC').toLowerCase().replace(/\s/g, ''), L = f ? all.filter(n => [place(n), n.q, n.x, n.k, n.a].join(' ').normalize('NFKC').toLowerCase().replace(/\s/g, '').includes(f)) : all;
-  box.innerHTML = L.length ? groupNotes(L).map(([p, G]) => `<h3 class="ng">${esc(p)}</h3>${G.map(n => { const busy = busyNotes.has(n.id); return `<details class="note" data-id="${n.id}"${open.has(n.id) ? ' open' : ''}><summary>${esc(n.q)}${n.a ? '' : `<span class="dim">　${busy ? '解答中…' : '還沒有解答'}</span>`}</summary><div class="stack">${n.x ? `<p class="s" lang="ja">${rtext(n.x)}</p>` : ''}${n.k ? `<p><b>重點：${rtext(n.k)}</b></p>` : ''}${n.a ? `<p class="out">${rtext(n.a)}</p>` : ''}${err && n.id === openId ? `<p class="err">${err}</p>` : ''}<p class="dim">${new Date(n.t).toLocaleDateString('zh-TW')} 提問${n.a ? `　下次複習：${n.due <= Store.dayNo() ? '今天' : `${n.due - Store.dayNo()} 天後`}` : ''}</p><div class="row">${busy ? '<span>處理中…</span>' : `${n.a ? '<button data-act="one">練習這一題</button>' : ''}${askSample ? n.a ? '<button data-act="more">換一批新題目</button>' : '<button class="go" data-act="solve">請 Claude 解答</button>' : !n.a && EMBED ? `<a href="${askUrl(`我在讀日文課本（${place(n)}），請用繁體中文解答：\n${n.q}${n.x ? `\n課本原文：${n.x}` : ''}`)}" target="_blank" rel="noopener">現在問 Claude</a>` : ''}<button data-act="del">刪除</button>`}</div></div></details>`; }).join('')}`).join('') : `<p>${f ? '沒有找到，試試別的關鍵字。' : '還沒有問題。'}</p>`;
+  box.innerHTML = L.length ? groupNotes(L).map(([p, G]) => `<h3 class="ng">${esc(p)}</h3>${G.map(n => { const busy = busyNotes.has(n.id); return `<details class="note" data-id="${n.id}"${open.has(n.id) ? ' open' : ''}><summary>${esc(n.q)}${n.a ? '' : `<span class="dim">　${busy ? '解答中…' : '還沒有解答'}</span>`}</summary><div class="stack">${n.x ? `<p class="s" lang="ja">${rtext(n.x)}</p>` : ''}${n.k ? `<p><b>重點：${rtext(n.k)}</b></p>` : ''}${n.a ? `<p class="out">${rtext(n.a)}</p>` : ''}${err && n.id === openId ? `<p class="err">${err}</p>` : ''}<p class="dim">${new Date(n.t).toLocaleDateString('zh-TW')} 提問${n.a ? `　下次複習：${n.due <= Store.dayNo() ? '今天' : `${n.due - Store.dayNo()} 天後`}` : ''}</p><div class="row">${busy ? '<span>處理中…</span>' : `${n.a ? '<button data-act="one">練習這一題</button>' : ''}${askSample ? n.a ? '<button data-act="more">換一批新題目</button>' : '<button class="go" data-act="solve">請 Claude 解答</button>' : !n.a && EMBED ? `<a href="${askUrl(`我在讀日文課本（${place(n)}），請用繁體中文解答：\n${n.q}${n.x ? `\n課本原文：${n.x}` : ''}`)}" target="_blank" rel="noopener">現在問 Claude</a>` : ''}<button data-act="del">刪除</button>`}</div></div></details>`; }).join('')}`).join('') : `${f ? '' : mon.crew(["read"], "nap")}<p>${f ? '沒有找到，試試別的關鍵字。' : '還沒有問題。'}</p>`;
 }
 function noteReview() {
   const pick = reviewPick || 'due', can = Store.notes().filter(n => n.a);
   const L = pick === 'due' ? Store.dueNotes().filter(n => n.a) : pick === 'all' ? can : can.filter(n => n.id === pick || place(n) === pick); reviewPick = '';
-  if (!L.length) { view.innerHTML = `<section class="stack"><h2>目前沒有要複習的課本問題</h2><p><a href="#notes">回到問題本</a></p></section>`; return; }
+  if (!L.length) { view.innerHTML = `<section class="stack">${mon.crew(["read", "write"], "nap")}<h2>目前沒有要複習的課本問題</h2><p><a href="#notes">回到問題本</a></p></section>`; return; }
   const title = pick === 'due' ? '今天的課本問題' : pick === 'all' ? '全部課本問題' : place(L[0]); let left = L.length;
   view.innerHTML = `<div class="tools"><a href="#notes">← 問題本</a><button id="kana" class="${pref.kana ? 'on' : ''}" aria-pressed="${pref.kana}">假名</button></div><section class="stack"><h2>${esc(title)}</h2></section>${L.map((n, i) => `<section class="stack g" data-n="${i}"><p class="dim">${esc(place(n))}</p><h3>${esc(n.q)}</h3>${n.x ? `<p class="s" lang="ja">${rtext(n.x)}</p>` : ''}<div class="qz stack"></div><div class="an" hidden><p><b>${rtext(n.k)}</b></p><p class="out">${rtext(n.a)}</p></div></section>`).join('')}<section><p id="res" role="status"></p></section>`;
   $('#kana').onclick = e => { setPref('kana', !pref.kana); e.currentTarget.classList.toggle('on', pref.kana); e.currentTarget.setAttribute('aria-pressed', pref.kana); };
@@ -325,13 +325,13 @@ function unit(u, step) {
   view.innerHTML = `${step === 'words' ? `<div class="top">${sign(u, rb(u.ja))}</div>` : ''}
   <div class="tools"><a href="#course" aria-label="回路線圖">← 路線</a><div class="row" style="flex-wrap:nowrap"><button id="kana" aria-pressed="${pref.kana}">假名</button><button id="rate">${pref.rate === 1 ? '正常速度' : '慢速'}</button></div></div>
   <section class="stack">${step === 'words' ? '' : `<h1 class="ja" lang="ja" style="font-size:22px">${rb(u.ja)}</h1>`}${stepLine(u.id, step)}${bookBox(u)}</section><div id="body"></div>
-  <div class="fin"><div class="row" style="justify-content:space-between"><span id="st"></span><a href="#${nx ? u.id + '-' + nx[0] : INDEX[i + 1]?.id || 'today'}"><button class="go" tabindex="-1">${nx ? `下一步：${nx[1]}` : '前往下一站'}</button></a></div></div>`;
+  <div class="fin">${mon(step)}<div class="row" style="justify-content:space-between"><span id="st"></span><a href="#${nx ? u.id + '-' + nx[0] : INDEX[i + 1]?.id || 'today'}"><button class="go" tabindex="-1">${nx ? `下一步：${nx[1]}` : '前往下一站'}</button></a></div></div>`;
   $('#kana').onclick = e => { setPref('kana', !pref.kana); e.currentTarget.setAttribute('aria-pressed', pref.kana); e.currentTarget.classList.toggle('on', pref.kana); };
   $('#kana').classList.toggle('on', pref.kana);
   $('#rate').onclick = e => { setPref('rate', pref.rate === 1 ? .75 : 1); player.playbackRate = pref.rate; e.currentTarget.textContent = pref.rate === 1 ? '正常速度' : '慢速'; };
   const body = $('#body');
   body.addEventListener('click', e => { const b = e.target.closest('[data-play]'); if (b) b.classList.contains('now') ? stop() : play(u, +b.dataset.play, b); });
-  const st = () => { const s = Store.steps(u.id)[step]; $('#st').textContent = s ? `這一步已完成` : { words: '做完單字測驗就完成', grammar: '答完三題就完成', listen: '答完會話問題就完成', speak: '說完三句就完成', read: '答完閱讀問題就完成', write: '完成句子重組就完成' }[step]; };
+  const st = () => { const s = Store.steps(u.id)[step]; $('.fin').classList.toggle('ok', !!s); $('#st').textContent = s ? `這一步已完成` : { words: '做完單字測驗就完成', grammar: '答完三題就完成', listen: '答完會話問題就完成', speak: '說完三句就完成', read: '答完閱讀問題就完成', write: '完成句子重組就完成' }[step]; };
   const done = score => { Store.done(u.id, step, Math.max(1, score)); st(); $(`.steps a[href="#${u.id}-${step}"]`).classList.add('done'); badge(); };
   st(); ({ words, grammar, listen, speak, read, write })[step](u, body, done);
 }
@@ -547,14 +547,14 @@ const lvTag = l => l ? `<span class="badge">${esc(lvName(l))}</span>` : '';
 let vlf = 'all';
 
 function videoCard(v, brief) {
-  return `<div class="vcard"><div class="row">${lvTag(v.lv)}<span class="dim">${mmss(v.sec)}・${esc(v.ch)}</span></div><h3>${esc(v.zt)}</h3>${brief ? '' : `<p>${esc(v.sum)}</p>`}</div>`;
+  return `<div class="vcard">${mon('listen')}<div class="row">${lvTag(v.lv)}<span class="dim">${mmss(v.sec)}・${esc(v.ch)}</span></div><h3>${esc(v.zt)}</h3>${brief ? '' : `<p>${esc(v.sum)}</p>`}</div>`;
 }
 function video(day) {
   if (day) return videoPage('video-' + day);
   const L = Store.videos(), cur = L.find(v => !v.done), past = L.filter(v => v !== cur);
   const lvs = [...new Set(past.map(v => v.lv))]; if (!lvs.includes(vlf)) vlf = 'all';
   view.innerHTML = `<section class="stack"><h2>每日影片</h2>${cur ? `${videoCard(cur)}<div class="row"><a href="#${cur.id}"><button class="go" tabindex="-1">開始學這部影片</button></a></div>`
-    : L.length ? '<p>看完了，明天早上換新片。</p>' : `<p>${Store.status === 'loading' ? '正在讀取影片…' : Store.status === 'local' ? EMBED && !Web.key() ? '<a href="#setup">開啟同步</a>後才有影片。' : '連不上雲端，讀不到影片。' : '這個帳號目前沒有影片。'}</p>`}</section>
+    : L.length ? mon.crew(['listen', 'speak'], 'yay') + '<p>看完了，明天早上換新片。</p>' : `<p>${Store.status === 'loading' ? '正在讀取影片…' : Store.status === 'local' ? EMBED && !Web.key() ? '<a href="#setup">開啟同步</a>後才有影片。' : '連不上雲端，讀不到影片。' : '這個帳號目前沒有影片。'}</p>`}</section>
   <section class="stack"><h3>下一部影片的難度</h3><div class="row" role="group" aria-label="下一部影片的難度">${VLV.map(([k, n]) => `<button data-lv="${k}" class="${Store.vlv === k ? 'on' : ''}" aria-pressed="${Store.vlv === k}">${n}</button>`).join('')}</div></section>
   ${past.length ? `<section class="stack"><h3>看過的影片</h3>${lvs.length > 1 ? `<div class="row" role="group" aria-label="依難度篩選">${['all', ...lvs].map(k => `<button data-vf="${esc(k)}" class="${vlf === k ? 'on' : ''}" aria-pressed="${vlf === k}">${k === 'all' ? '全部' : esc(lvName(k))}</button>`).join('')}</div>` : ''}<ul class="links">${past.filter(v => vlf === 'all' || v.lv === vlf).map(v => `<li>${lvTag(v.lv)} <a href="#${v.id}">${esc(v.zt)}</a><p class="dim">${vday(v.id)}・${mmss(v.sec)}・${esc(v.ch)}</p></li>`).join('')}</ul></section>` : ''}`;
   view.onclick = e => { const b = e.target.closest('[data-lv]'), f = e.target.closest('[data-vf]'); if (b) { Store.vlv = b.dataset.lv; video(); } if (f) { vlf = f.dataset.vf; video(); } };
@@ -584,7 +584,7 @@ async function videoPage(id) {
   document.body.classList.toggle('wide', EMBED);
   quiz($('#vq'), u.Q.map(q => ({ html: esc(q.q), o: q.o.map(esc), why: esc(q.w) })), (s, n) => { $('#vr').textContent = `答對 ${n} / ${u.Q.length} 題。`; });
   if (EMBED) startPlayer(v, u, my); else playerUrl(v, u).then(h => { if (my === seq) $('#pl').href = h; }).catch(() => {});
-  const end = () => { $('#vend').innerHTML = Store.videoMeta(id).done ? '<b>看完了，明天早上換新片。</b><button id="undo">還沒看完</button>' : '<button class="go" id="fin">我看完了</button>'; };
+  const end = () => { $('#vend').innerHTML = Store.videoMeta(id).done ? mon('speak') + '<b>看完了，明天早上換新片。</b><button id="undo">還沒看完</button>' : '<button class="go" id="fin">我看完了</button>'; };
   end();
   const sheet = $('#sheet'); let from = null, resume = false;
   const close = () => { sheet.hidden = true; $$('.tw.sel').forEach(x => x.classList.remove('sel')); if (from?.isConnected) from.focus({ preventScroll: true }); from = null; if (resume) vp?.playVideo(); resume = false; };

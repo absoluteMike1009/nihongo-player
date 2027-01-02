@@ -3,22 +3,24 @@
 <head>
 <meta charset="utf-8">
 <title>N3每日日文學習器</title>
-<meta name="claude:search" content="日檢 N4 到 N3 的每日日文學習器，介面為繁體中文。每一站有單字、文法、聽力、口說、閱讀、寫作六個練習，附日語語音、漢字筆順與間隔複習，另有每日影片（逐字稿、中文翻譯、點字查單字）和課本問題本，可以記下讀課本時的疑問、請 Claude 解答並變成複習題。外觀像日本車站的站名牌與路線圖。Japanese JLPT N4 N3 daily study app, flashcards, listening and speaking practice.">
+<meta name="claude:search" content="日檢 N4 到 N3 的每日日文學習器，介面為繁體中文。每一站有單字、文法、聽力、口說、閱讀、寫作六個練習，附日語語音、漢字筆順與間隔複習，另有每日影片（逐字稿、中文翻譯、點字查單字）和課本問題本，可以記下讀課本時的疑問、請 Claude 解答並變成複習題。外觀是夜空藍底加上大眼睛的彩色幾何角色，練習做完角色會醒來。Japanese JLPT N4 N3 daily study app, flashcards, listening and speaking practice.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?da490b77">
+<link rel="stylesheet" href="style.css?81e0e2d3">
 </head>
 <body>
 <main id="view"><section><p>正在載入課程…</p></section></main>
 <nav class="main" aria-label="主選單">
-<a href="#today">今日</a><a href="#course">路線</a><a href="#video">影片</a><a href="#notes">問題本<b id="ndue" hidden></b></a><a href="#review">複習<b id="due" hidden></b></a>
+<a href="#today" data-mon="words"><span>今日</span></a><a href="#course" data-mon="read"><span>路線</span></a><a href="#video" data-mon="listen"><span>影片</span></a><a href="#notes" data-mon="write"><span>問題本<b id="ndue" hidden></b></span></a><a href="#review" data-mon="grammar"><span>複習<b id="due" hidden></b></span></a>
 </nav>
-<script src="web.js?da490b77"></script>
-<script src="store.js?da490b77"></script>
-<script src="app.js?da490b77"></script>
+<script src="mon.js?81e0e2d3"></script>
+<script>for (const a of document.querySelectorAll('[data-mon]')) a.insertAdjacentHTML('afterbegin', mon(a.dataset.mon));</script>
+<script src="web.js?81e0e2d3"></script>
+<script src="store.js?81e0e2d3"></script>
+<script src="app.js?81e0e2d3"></script>
 </body>
 </html>
